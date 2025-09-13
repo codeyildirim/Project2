@@ -1,0 +1,363 @@
+{% extends 'base.html' %}
+
+{% block title %}Kaydedilen Ürünler - Şifalı Bitkiler{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">
+                <i class="fas fa-heart me-2"></i>Kaydedilen Ürünler
+                {% if saved_items %}
+                <span class="badge bg-primary">{{ saved_items.count }} ürün</span>
+                {% endif %}
+            </h2>
+        </div>
+    </div>
+    
+    {% if saved_items %}
+    <div class="row">
+        {% for item in saved_items %}
+        <div class="col-lg-6 col-xl-4 mb-4">
+            <div class="card saved-item-card h-100">
+                <!-- Product Image -->
+                <div class="position-relative">
+                    {% if item.product.main_image %}
+                    <img src="{{ item.product.main_image.image.url }}" 
+                         class="card-img-top" 
+                         alt="{{ item.product.name }}"
+                         style="height: 200px; object-fit: cover;">
+                    {% else %}
+                    <div class="bg-light d-flex align-items-center justify-content-center" 
+                         style="height: 200px;">
+                        <i class="fas fa-image fa-3x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Remove from saved -->
+                    <button class="btn btn-sm btn-outline-danger position-absolute top-0 end-0 m-2 remove-saved-btn" 
+                            data-item-id="{{ item.id }}"
+                            title="Favorilerden çıkar">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="card-body d-flex flex-column">
+                    <!-- Product Info -->
+                    <div class="mb-3">
+                        <small class="text-muted">{{ item.product.category.name }}</small>
+                        <h6 class="card-title mb-2">
+                            <a href="{% url 'catalog:product_detail' slug=item.product.slug %}" 
+                               class="text-decoration-none">
+                                {{ item.product.name }}
+                            </a>
+                        </h6>
+                        <p class="card-text text-muted small">
+                            {{ item.product.short_description|truncatechars:80 }}
+                        </p>
+                    </div>
+                    
+                    <!-- Price and Stock -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="price">
+                                <span class="h6 text-success">{{ item.product.price }} ₺</span>
+                                <small class="text-muted">/ {{ item.product.unit }}</small>
+                            </div>
+                            <div class="stock-status">
+                                {% if item.product.is_in_stock %}
+                                    <span class="badge bg-success">Stokta</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Tükendi</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Actions -->
+                    <div class="mt-auto">
+                        {% if item.product.is_in_stock %}
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success add-to-cart-btn" 
+                                    data-product-id="{{ item.product.id }}" 
+                                    data-saved-item-id="{{ item.id }}">
+                                <i class="fas fa-shopping-cart me-2"></i>Sepete Ekle
+                            </button>
+                            <div class="row">
+                                <div class="col-6">
+                                    <a href="{% url 'catalog:product_detail' slug=item.product.slug %}" 
+                                       class="btn btn-outline-primary btn-sm w-100">
+                                        <i class="fas fa-eye me-1"></i>İncele
+                                    </a>
+                                </div>
+                                <div class="col-6">
+                                    <button class="btn btn-outline-secondary btn-sm w-100 share-btn" 
+                                            data-product-name="{{ item.product.name }}" 
+                                            data-product-url="{% url 'catalog:product_detail' slug=item.product.slug %}">
+                                        <i class="fas fa-share me-1"></i>Paylaş
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-secondary" disabled>
+                                <i class="fas fa-times me-2"></i>Stokta Yok
+                            </button>
+                            <div class="row">
+                                <div class="col-6">
+                                    <button class="btn btn-outline-info btn-sm w-100 notify-btn" 
+                                            data-product-id="{{ item.product.id }}">
+                                        <i class="fas fa-bell me-1"></i>Haber Ver
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <a href="{% url 'catalog:product_detail' slug=item.product.slug %}" 
+                                       class="btn btn-outline-primary btn-sm w-100">
+                                        <i class="fas fa-eye me-1"></i>İncele
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Saved Date -->
+                    <div class="mt-2 text-center">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar-alt me-1"></i>
+                            {{ item.created_at|date:"d.m.Y" }} tarihinde kaydedildi
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Bulk Actions -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <button class="btn btn-outline-danger" id="clearAllBtn">
+                        <i class="fas fa-trash me-2"></i>Tümünü Temizle
+                    </button>
+                </div>
+                <div>
+                    <a href="{% url 'catalog:product_list' %}" class="btn btn-primary">
+                        <i class="fas fa-shopping-bag me-2"></i>Alışverişe Devam
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% else %}
+    <!-- Empty Saved Items -->
+    <div class="empty-saved text-center py-5">
+        <div class="mb-4">
+            <i class="fas fa-heart fa-5x text-muted"></i>
+        </div>
+        <h3 class="mb-3">Henüz Kaydedilen Ürün Yok</h3>
+        <p class="text-muted mb-4">
+            Beğendiğiniz ürünleri kaydedin, daha sonra kolayca bulun.
+            <br>Ürün sayfasındaki kalp simgesine tıklayarak ürünleri kaydedebilirsiniz.
+        </p>
+        <a href="{% url 'catalog:product_list' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-shopping-bag me-2"></i>Ürünleri Keşfet
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // CSRF Token
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    
+    // Add to cart buttons
+    document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const productId = this.dataset.productId;
+            const savedItemId = this.dataset.savedItemId;
+            addToCartFromSaved(productId, savedItemId);
+        });
+    });
+    
+    // Remove from saved buttons
+    document.querySelectorAll('.remove-saved-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const savedItemId = this.dataset.itemId;
+            removeFromSaved(savedItemId);
+        });
+    });
+    
+    // Share buttons
+    document.querySelectorAll('.share-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const productName = this.dataset.productName;
+            const productUrl = this.dataset.productUrl;
+            shareProduct(productName, productUrl);
+        });
+    });
+    
+    // Notify buttons
+    document.querySelectorAll('.notify-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const productId = this.dataset.productId;
+            notifyWhenAvailable(productId);
+        });
+    });
+    
+    // Clear all button
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    if (clearAllBtn) {
+        clearAllBtn.addEventListener('click', clearAllSaved);
+    }
+    
+    // Add to cart from saved items
+    function addToCartFromSaved(productId, savedItemId) {
+        const formData = new FormData();
+        formData.append('product_id', productId);
+        formData.append('quantity', 1);
+        formData.append('csrfmiddlewaretoken', csrfToken);
+        
+        fetch('{% url "cart:add_to_cart" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Ürün sepete eklendi!', 'success');
+                if (typeof updateCartCount === 'function') {
+                    updateCartCount(data.cart_count);
+                }
+                
+                // Optionally remove from saved items
+                if (confirm('Ürün sepete eklendi. Kaydedilen ürünlerden de kaldırılsın mı?')) {
+                    removeFromSaved(savedItemId);
+                }
+            } else {
+                showNotification(data.message || 'Bir hata oluştu', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Bir hata oluştu', 'error');
+        });
+    }
+    
+    // Remove from saved items
+    function removeFromSaved(savedItemId) {
+        if (!confirm('Bu ürünü kaydedilen ürünlerden çıkarmak istediğinizden emin misiniz?')) {
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('item_id', savedItemId);
+        formData.append('csrfmiddlewaretoken', csrfToken);
+        
+        fetch('{% url "cart:remove_saved_item" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Ürün kaydedilen ürünlerden çıkarıldı', 'info');
+                location.reload();
+            } else {
+                showNotification(data.message || 'Bir hata oluştu', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Bir hata oluştu', 'error');
+        });
+    }
+    
+    // Clear all saved items
+    function clearAllSaved() {
+        if (!confirm('Tüm kaydedilen ürünleri temizlemek istediğinizden emin misiniz?')) {
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('csrfmiddlewaretoken', csrfToken);
+        
+        fetch('{% url "cart:clear_saved_items" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Tüm kaydedilen ürünler temizlendi', 'info');
+                location.reload();
+            } else {
+                showNotification('Bir hata oluştu', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Bir hata oluştu', 'error');
+        });
+    }
+    
+    // Notify when available
+    function notifyWhenAvailable(productId) {
+        const formData = new FormData();
+        formData.append('product_id', productId);
+        formData.append('csrfmiddlewaretoken', csrfToken);
+        
+        fetch('{% url "catalog:notify_when_available" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Ürün stoğa girdiğinde haberdar edileceksiniz!', 'success');
+            } else {
+                showNotification(data.message || 'Bir hata oluştu', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showNotification('Bir hata oluştu', 'error');
+        });
+    }
+    
+    // Share product
+    function shareProduct(productName, productUrl) {
+        if (navigator.share) {
+            navigator.share({
+                title: productName,
+                url: window.location.origin + productUrl
+            }).catch(console.error);
+        } else {
+            // Fallback: copy to clipboard
+            navigator.clipboard.writeText(window.location.origin + productUrl)
+                .then(() => showNotification('Ürün linki kopyalandı!', 'success'))
+                .catch(() => showNotification('Link kopyalanamadı', 'error'));
+        }
+    }
+});
+</script>
+{% endblock %}

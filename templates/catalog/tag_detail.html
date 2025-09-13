@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+
+{% block title %}#{{ tag.name }} - Şifalı Bitkiler{% endblock %}
+
+{% block meta_description %}{{ tag.name }} etiketli ürünler{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}">Ana Sayfa</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'catalog:product_list' %}">Ürünler</a></li>
+            <li class="breadcrumb-item active">#{{ tag.name }}</li>
+        </ol>
+    </nav>
+    
+    <!-- Tag Header -->
+    <div class="tag-header mb-5">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h1 class="display-6 mb-3">
+                    <i class="fas fa-hashtag text-primary me-2"></i>#{{ tag.name }}
+                </h1>
+                <p class="lead text-muted">
+                    {{ tag.name }} etiketli ürünler
+                </p>
+                {% if products %}
+                <p class="text-muted">
+                    <i class="fas fa-box me-1"></i>{{ products.count }} ürün bulundu
+                </p>
+                {% endif %}
+            </div>
+            <div class="col-lg-4 text-end">
+                <div class="tag-info bg-light rounded p-3">
+                    <h6 class="mb-2">Bu Etiket Hakkında</h6>
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="stat-item">
+                                <h5 class="text-primary mb-1">{{ products.count }}</h5>
+                                <small class="text-muted">Ürün</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stat-item">
+                                <h5 class="text-success mb-1">{{ tag.get_popularity_level }}</h5>
+                                <small class="text-muted">Popülerlik</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Products -->
+    <div class="row">
+        <div class="col-lg-9">
+            <!-- Filter Bar -->
+            <div class="filter-bar bg-light rounded p-3 mb-4">
+                <form method="get" class="row align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small">Sıralama</label>
+                        <select name="sort" class="form-select form-select-sm">
+                            <option value="">Varsayılan</option>
+                            <option value="name" {% if request.GET.sort == 'name' %}selected{% endif %}>
+                                İsme Göre (A-Z)
+                            </option>
+                            <option value="-name" {% if request.GET.sort == '-name' %}selected{% endif %}>
+                                İsme Göre (Z-A)
+                            </option>
+                            <option value="price" {% if request.GET.sort == 'price' %}selected{% endif %}>
+                                Fiyata Göre (Artan)
+                            </option>
+                            <option value="-price" {% if request.GET.sort == '-price' %}selected{% endif %}>
+                                Fiyata Göre (Azalan)
+                            </option>
+                            <option value="-created_at" {% if request.GET.sort == '-created_at' %}selected{% endif %}>
+                                En Yeniler
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Kategori</label>
+                        <select name="category" class="form-select form-select-sm">
+                            <option value="">Tüm Kategoriler</option>
+                            {% for category in categories %}
+                            <option value="{{ category.slug }}" 
+                                    {% if request.GET.category == category.slug %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="fas fa-filter me-1"></i>Filtrele
+                            </button>
+                            <a href="{% url 'catalog:tag_detail' slug=tag.slug %}" 
+                               class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-times me-1"></i>Temizle
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Products Grid -->
+            {% if products %}
+            <div class="products-grid">
+                <div class="row">
+                    {% for product in products %}
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        {% include 'catalog/includes/product_card.html' %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav aria-label="Etiket ürünleri pagination">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}{% if request.GET.category %}&category={{ request.GET.category }}{% endif %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            
+            {% else %}
+            <!-- No Products Found -->
+            <div class="no-products text-center py-5">
+                <i class="fas fa-hashtag fa-4x text-muted mb-4"></i>
+                <h4 class="text-muted">Bu etikete ait ürün bulunamadı</h4>
+                <p class="text-muted">
+                    <strong>#{{ tag.name }}</strong> etiketli ürün bulunmamaktadır.
+                </p>
+                <a href="{% url 'catalog:product_list' %}" class="btn btn-primary">
+                    Tüm Ürünleri Görüntüle
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="col-lg-3">
+            <aside class="tag-sidebar">
+                <!-- Related Tags -->
+                {% if related_tags %}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-tags me-2"></i>İlgili Etiketler
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        {% for related_tag in related_tags %}
+                        <a href="{% url 'catalog:tag_detail' slug=related_tag.slug %}" 
+                           class="badge bg-light text-dark text-decoration-none me-2 mb-2">
+                            #{{ related_tag.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Categories for this tag -->
+                {% if tag_categories %}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-folder me-2"></i>Bu Etiketteki Kategoriler
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        {% for category in tag_categories %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <a href="{% url 'catalog:category_detail' slug=category.slug %}" 
+                               class="text-decoration-none">
+                                {{ category.name }}
+                            </a>
+                            <span class="badge bg-light text-dark">{{ category.product_count }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Price Range -->
+                {% if price_range %}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-tag me-2"></i>Fiyat Aralığı
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="price-info">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>En Düşük:</span>
+                                <span class="text-success fw-bold">{{ price_range.min|floatformat:2 }} ₺</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>En Yüksek:</span>
+                                <span class="text-success fw-bold">{{ price_range.max|floatformat:2 }} ₺</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Popular Tags -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-fire me-2"></i>Popüler Etiketler
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        {% for popular_tag in popular_tags %}
+                        <a href="{% url 'catalog:tag_detail' slug=popular_tag.slug %}" 
+                           class="badge {% if popular_tag.slug == tag.slug %}bg-primary{% else %}bg-light text-dark{% endif %} text-decoration-none me-2 mb-2">
+                            #{{ popular_tag.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-submit form on filter change
+document.querySelectorAll('select[name="sort"], select[name="category"]').forEach(select => {
+    select.addEventListener('change', function() {
+        this.form.submit();
+    });
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.tag-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 1rem;
+    padding: 2rem;
+    margin-bottom: 2rem;
+}
+
+.stat-item {
+    text-align: center;
+}
+
+.tag-info {
+    background: white;
+    border: 1px solid #dee2e6;
+}
+
+.badge {
+    transition: all 0.3s ease;
+}
+
+.badge:hover {
+    transform: scale(1.05);
+}
+</style>
+{% endblock %}

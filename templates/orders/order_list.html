@@ -1,0 +1,463 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Siparişlerim - Şifalı Bitkiler{% endblock %}
+
+{% block dashboard_content %}
+<div class="orders-list">
+    <!-- Page Header -->
+    <div class="page-header mb-4">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h2 class="mb-2">Siparişlerim</h2>
+                <p class="text-muted mb-0">
+                    {% if orders %}
+                        Toplam {{ orders.count }} sipariş
+                    {% else %}
+                        Henüz sipariş vermediniz
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-lg-4 text-end">
+                <a href="{% url 'catalog:product_list' %}" class="btn btn-success">
+                    <i class="fas fa-plus me-2"></i>Yeni Sipariş Ver
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label for="status" class="form-label">Durum</label>
+                    <select name="status" id="status" class="form-select">
+                        <option value="">Tüm Durumlar</option>
+                        <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>
+                            Beklemede
+                        </option>
+                        <option value="confirmed" {% if request.GET.status == 'confirmed' %}selected{% endif %}>
+                            Onaylandı
+                        </option>
+                        <option value="processing" {% if request.GET.status == 'processing' %}selected{% endif %}>
+                            Hazırlanıyor
+                        </option>
+                        <option value="shipped" {% if request.GET.status == 'shipped' %}selected{% endif %}>
+                            Kargoda
+                        </option>
+                        <option value="delivered" {% if request.GET.status == 'delivered' %}selected{% endif %}>
+                            Teslim Edildi
+                        </option>
+                        <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>
+                            İptal Edildi
+                        </option>
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <label for="date_from" class="form-label">Başlangıç Tarihi</label>
+                    <input type="date" name="date_from" id="date_from" class="form-control" 
+                           value="{{ request.GET.date_from }}">
+                </div>
+                
+                <div class="col-md-3">
+                    <label for="date_to" class="form-label">Bitiş Tarihi</label>
+                    <input type="date" name="date_to" id="date_to" class="form-control" 
+                           value="{{ request.GET.date_to }}">
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-filter me-2"></i>Filtrele
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Orders -->
+    {% if orders %}
+    <div class="orders-container">
+        {% for order in orders %}
+        <div class="card order-card mb-3">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h6 class="mb-0">
+                            Sipariş #{{ order.order_number }}
+                            <span class="badge bg-{{ order.get_status_color }} ms-2">
+                                {{ order.get_status_display }}
+                            </span>
+                        </h6>
+                        <small class="text-muted">
+                            {{ order.created_at|date:"d.m.Y H:i" }}
+                        </small>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <div class="order-total">
+                            <strong class="text-success">{{ order.total_amount|floatformat:2 }} ₺</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <!-- Order Items Preview -->
+                    <div class="col-md-8">
+                        <div class="order-items-preview">
+                            <div class="row">
+                                {% for item in order.items.all|slice:":3" %}
+                                <div class="col-md-4 mb-2">
+                                    <div class="item-preview d-flex align-items-center">
+                                        <div class="item-image me-2">
+                                            {% if item.product.main_image %}
+                                            <img src="{{ item.product.main_image.image.url }}" 
+                                                 alt="{{ item.product.name }}" 
+                                                 class="rounded" 
+                                                 style="width: 40px; height: 40px; object-fit: cover;">
+                                            {% else %}
+                                            <div class="bg-light rounded d-flex align-items-center justify-content-center" 
+                                                 style="width: 40px; height: 40px;">
+                                                <i class="fas fa-image text-muted small"></i>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="item-details">
+                                            <small class="d-block fw-bold">{{ item.product.name|truncatechars:20 }}</small>
+                                            <small class="text-muted">{{ item.quantity }} adet</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                
+                                {% if order.items.count > 3 %}
+                                <div class="col-md-4 mb-2">
+                                    <div class="more-items text-center">
+                                        <small class="text-muted">
+                                            +{{ order.items.count|add:"-3" }} ürün daha
+                                        </small>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Order Actions -->
+                    <div class="col-md-4">
+                        <div class="order-actions text-end">
+                            <a href="{% url 'dashboard:order_detail' order_id=order.id %}" 
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye me-1"></i>Detaylar
+                            </a>
+                            
+                            {% if order.can_be_cancelled %}
+                            <button class="btn btn-outline-danger btn-sm ms-1" 
+                                    onclick="cancelOrder('{{ order.id }}')">
+                                <i class="fas fa-times me-1"></i>İptal
+                            </button>
+                            {% endif %}
+                            
+                            {% if order.status == 'delivered' %}
+                            <button class="btn btn-outline-warning btn-sm ms-1" 
+                                    onclick="reorderItems('{{ order.id }}')">
+                                <i class="fas fa-redo me-1"></i>Tekrar Sipariş
+                            </button>
+                            {% endif %}
+                            
+                            {% if order.tracking_number %}
+                            <button class="btn btn-outline-info btn-sm ms-1 d-block mt-2" 
+                                    onclick="trackPackage('{{ order.tracking_number }}')">
+                                <i class="fas fa-search-location me-1"></i>Kargo Takip
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Order Progress -->
+                {% if order.status != 'cancelled' %}
+                <div class="order-progress mt-3">
+                    <div class="progress" style="height: 6px;">
+                        <div class="progress-bar bg-{{ order.get_status_color }} progress-{{ order.status }}" 
+                             data-order-status="{{ order.status }}"></div>
+                    </div>
+                    <div class="progress-labels mt-1">
+                        <div class="row text-center">
+                            <div class="col-3">
+                                <small class="text-muted">Alındı</small>
+                            </div>
+                            <div class="col-3">
+                                <small class="text-muted">Hazırlanıyor</small>
+                            </div>
+                            <div class="col-3">
+                                <small class="text-muted">Kargoda</small>
+                            </div>
+                            <div class="col-3">
+                                <small class="text-muted">Teslim</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if is_paginated %}
+    <nav aria-label="Siparişler pagination" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <li class="page-item active">
+                <span class="page-link">{{ num }}</span>
+            </li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+            </li>
+            {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <!-- No Orders -->
+    <div class="no-orders text-center py-5">
+        <div class="mb-4">
+            <i class="fas fa-shopping-cart fa-5x text-muted"></i>
+        </div>
+        <h4 class="mb-3">Henüz Sipariş Vermediniz</h4>
+        <p class="text-muted mb-4">
+            İlk siparişinizi vererek doğal ürünlerimizi keşfetmeye başlayın!
+        </p>
+        <a href="{% url 'catalog:product_list' %}" class="btn btn-success btn-lg">
+            <i class="fas fa-shopping-bag me-2"></i>Alışverişe Başla
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.order-card {
+    transition: all 0.3s ease;
+    border: 1px solid #e9ecef;
+}
+
+.order-card:hover {
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.item-preview {
+    background: #f8f9fa;
+    padding: 0.5rem;
+    border-radius: 0.375rem;
+    margin-bottom: 0.5rem;
+}
+
+.order-progress .progress {
+    background-color: #f8f9fa;
+}
+
+.order-actions .btn {
+    margin-bottom: 0.25rem;
+}
+
+/* Progress bar width classes */
+.progress-pending,
+.progress-confirmed {
+    width: 25%;
+}
+
+.progress-processing {
+    width: 50%;
+}
+
+.progress-shipped {
+    width: 75%;
+}
+
+.progress-delivered {
+    width: 100%;
+}
+
+.progress-cancelled {
+    width: 0%;
+}
+
+@media (max-width: 768px) {
+    .order-actions {
+        text-align: left;
+        margin-top: 1rem;
+    }
+    
+    .order-actions .btn {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+    
+    .page-header .col-lg-4 {
+        margin-top: 1rem;
+        text-align: left;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-submit filters
+document.getElementById('status').addEventListener('change', function() {
+    this.form.submit();
+});
+
+// Cancel order
+function cancelOrder(orderId) {
+    if (!confirm('Siparişi iptal etmek istediğinizden emin misiniz?')) {
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    
+    fetch(`/orders/${orderId}/cancel/`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Sipariş başarıyla iptal edildi', 'success');
+            location.reload();
+        } else {
+            showNotification(data.message || 'Bir hata oluştu', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Bir hata oluştu', 'error');
+    });
+}
+
+// Track package
+function trackPackage(trackingNumber) {
+    if (trackingNumber) {
+        window.open(`https://gonderitakip.ptt.gov.tr/Track/Sorgu?q=${trackingNumber}`, '_blank');
+    }
+}
+
+// Reorder items
+function reorderItems(orderId) {
+    if (!confirm('Bu siparişi tekrar vermek istediğinizden emin misiniz?')) {
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+    
+    fetch(`/orders/${orderId}/reorder/`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Ürünler sepete eklendi!', 'success');
+            setTimeout(() => {
+                window.location.href = '/cart/';
+            }, 1000);
+        } else {
+            showNotification(data.message || 'Bir hata oluştu', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Bir hata oluştu', 'error');
+    });
+}
+
+// Date range validation
+document.getElementById('date_from').addEventListener('change', function() {
+    const dateFrom = new Date(this.value);
+    const dateTo = document.getElementById('date_to');
+    
+    if (dateTo.value) {
+        const dateToValue = new Date(dateTo.value);
+        if (dateFrom > dateToValue) {
+            dateTo.value = this.value;
+        }
+    }
+    
+    dateTo.min = this.value;
+});
+
+document.getElementById('date_to').addEventListener('change', function() {
+    const dateTo = new Date(this.value);
+    const dateFrom = document.getElementById('date_from');
+    
+    if (dateFrom.value) {
+        const dateFromValue = new Date(dateFrom.value);
+        if (dateTo < dateFromValue) {
+            dateFrom.value = this.value;
+        }
+    }
+    
+    dateFrom.max = this.value;
+});
+
+// Animate progress bars on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const progressBars = document.querySelectorAll('.progress-bar[data-order-status]');
+    
+    progressBars.forEach(bar => {
+        // Add smooth transition
+        bar.style.transition = 'width 0.5s ease-in-out';
+        
+        // Trigger animation after a small delay
+        setTimeout(() => {
+            bar.style.opacity = '1';
+        }, 100);
+    });
+});
+</script>
+{% endblock %}

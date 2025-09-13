@@ -1,0 +1,531 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Ödeme Dekontu Yükle - Şifalı Bitkiler{% endblock %}
+
+{% block dashboard_content %}
+<div class="upload-payment">
+    <!-- Page Header -->
+    <div class="page-header mb-4">
+        <div class="row align-items-center">
+            <div class="col-lg-8">
+                <h2 class="mb-2">Ödeme Dekontu Yükle</h2>
+                <p class="text-muted">
+                    Sipariş #{{ order.order_number }} için ödeme dekontunuzu yükleyin
+                </p>
+            </div>
+            <div class="col-lg-4 text-end">
+                <a href="{% url 'dashboard:order_detail' order_id=order.id %}" 
+                   class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Siparişe Dön
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Order Info -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-info-circle me-2"></i>Sipariş Bilgileri
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="info-item mb-3">
+                        <strong>Sipariş Numarası:</strong><br>
+                        <span class="text-muted">#{{ order.order_number }}</span>
+                    </div>
+                    <div class="info-item mb-3">
+                        <strong>Sipariş Tarihi:</strong><br>
+                        <span class="text-muted">{{ order.created_at|date:"d.m.Y H:i" }}</span>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="info-item mb-3">
+                        <strong>Toplam Tutar:</strong><br>
+                        <span class="text-success fs-5">{{ order.total_amount|floatformat:2 }} ₺</span>
+                    </div>
+                    <div class="info-item mb-3">
+                        <strong>Ödeme Durumu:</strong><br>
+                        <span class="badge bg-{{ order.get_payment_status_color }}">
+                            {{ order.get_payment_status_display }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bank Information -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-university me-2"></i>Banka Bilgileri
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle me-2"></i>
+                Lütfen aşağıdaki banka hesaplarından birine ödeme yapın ve dekontunuzu yükleyin.
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <div class="bank-card">
+                        <div class="bank-header">
+                            <img src="{% static 'images/banks/garanti.png' %}" alt="Garanti BBVA" class="bank-logo">
+                            <strong>Garanti BBVA</strong>
+                        </div>
+                        <div class="bank-details">
+                            <div class="detail-item">
+                                <strong>Hesap Sahibi:</strong><br>
+                                <span>Şifalı Bitkiler Ltd. Şti.</span>
+                            </div>
+                            <div class="detail-item">
+                                <strong>IBAN:</strong><br>
+                                <span class="iban">TR98 0006 2000 1234 0006 2987 54</span>
+                                <button class="btn btn-sm btn-outline-primary ms-2" 
+                                        onclick="copyToClipboard('TR980006200012340006298754')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                            <div class="detail-item">
+                                <strong>Şube Kodu:</strong> 1234<br>
+                                <strong>Hesap No:</strong> 6298754
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-4">
+                    <div class="bank-card">
+                        <div class="bank-header">
+                            <img src="{% static 'images/banks/akbank.png' %}" alt="Akbank" class="bank-logo">
+                            <strong>Akbank</strong>
+                        </div>
+                        <div class="bank-details">
+                            <div class="detail-item">
+                                <strong>Hesap Sahibi:</strong><br>
+                                <span>Şifalı Bitkiler Ltd. Şti.</span>
+                            </div>
+                            <div class="detail-item">
+                                <strong>IBAN:</strong><br>
+                                <span class="iban">TR64 0004 6001 2345 6000 1234 56</span>
+                                <button class="btn btn-sm btn-outline-primary ms-2" 
+                                        onclick="copyToClipboard('TR640004600123456000123456')">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </div>
+                            <div class="detail-item">
+                                <strong>Şube Kodu:</strong> 1234<br>
+                                <strong>Hesap No:</strong> 123456
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Upload Form -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-upload me-2"></i>Dekont Yükle
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data" id="uploadForm">
+                {% csrf_token %}
+                
+                <div class="mb-4">
+                    <label for="paymentReceipt" class="form-label">
+                        <strong>Ödeme Dekontu *</strong>
+                    </label>
+                    <div class="upload-area" id="uploadArea">
+                        <input type="file" name="payment_receipt" id="paymentReceipt" 
+                               accept=".jpg,.jpeg,.png,.pdf" required>
+                        <div class="upload-content">
+                            <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                            <h5>Dosya Yükle</h5>
+                            <p class="text-muted mb-3">
+                                Dekont dosyanızı buraya sürükleyin veya dosya seçmek için tıklayın
+                            </p>
+                            <button type="button" class="btn btn-outline-primary">
+                                Dosya Seç
+                            </button>
+                        </div>
+                        <div class="upload-preview" style="display: none;">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-file-alt fa-2x text-primary me-3"></i>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1 file-name"></h6>
+                                    <small class="text-muted file-size"></small>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                        onclick="removeFile()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <small class="form-text text-muted">
+                        Desteklenen formatlar: JPG, PNG, PDF. Maksimum dosya boyutu: 5MB
+                    </small>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="paymentDate" class="form-label">
+                        <strong>Ödeme Tarihi *</strong>
+                    </label>
+                    <input type="date" name="payment_date" id="paymentDate" 
+                           class="form-control" required>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="paymentAmount" class="form-label">
+                        <strong>Ödenen Tutar *</strong>
+                    </label>
+                    <div class="input-group">
+                        <input type="number" name="payment_amount" id="paymentAmount" 
+                               class="form-control" step="0.01" 
+                               value="{{ order.total_amount }}" required>
+                        <span class="input-group-text">₺</span>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label for="senderName" class="form-label">
+                        <strong>Gönderen Adı</strong>
+                    </label>
+                    <input type="text" name="sender_name" id="senderName" 
+                           class="form-control" 
+                           placeholder="Ödemeyi yapan kişi/kurum adı">
+                </div>
+                
+                <div class="mb-4">
+                    <label for="notes" class="form-label">
+                        <strong>Notlar</strong>
+                    </label>
+                    <textarea name="notes" id="notes" class="form-control" rows="3" 
+                              placeholder="Ödeme ile ilgili varsa ek notlarınız..."></textarea>
+                </div>
+                
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="confirmPayment" required>
+                    <label class="form-check-label" for="confirmPayment">
+                        Yüklediğim dekontun doğru ve eksiksiz olduğunu onaylıyorum.
+                    </label>
+                </div>
+                
+                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                    <a href="{% url 'dashboard:order_detail' order_id=order.id %}" 
+                       class="btn btn-outline-secondary me-md-2">
+                        İptal
+                    </a>
+                    <button type="submit" class="btn btn-success" id="submitBtn">
+                        <i class="fas fa-upload me-2"></i>Dekontu Gönder
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Previous Uploads -->
+    {% if payment_receipts %}
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-history me-2"></i>Önceki Yüklemeler
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="receipts-list">
+                {% for receipt in payment_receipts %}
+                <div class="receipt-item d-flex align-items-center mb-3 p-3 border rounded">
+                    <div class="receipt-icon me-3">
+                        {% if receipt.file.name|slice:"-4:" == ".pdf" %}
+                        <i class="fas fa-file-pdf fa-2x text-danger"></i>
+                        {% else %}
+                        <i class="fas fa-file-image fa-2x text-primary"></i>
+                        {% endif %}
+                    </div>
+                    <div class="receipt-info flex-grow-1">
+                        <h6 class="mb-1">{{ receipt.file.name }}</h6>
+                        <small class="text-muted">
+                            {{ receipt.uploaded_at|date:"d.m.Y H:i" }} tarihinde yüklendi
+                        </small>
+                        {% if receipt.amount %}
+                        <br><small class="text-success">Tutar: {{ receipt.amount }} ₺</small>
+                        {% endif %}
+                    </div>
+                    <div class="receipt-status">
+                        <span class="badge bg-{{ receipt.get_status_color }}">
+                            {{ receipt.get_status_display }}
+                        </span>
+                    </div>
+                    <div class="receipt-actions ms-3">
+                        <a href="{{ receipt.file.url }}" target="_blank" 
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.bank-card {
+    border: 1px solid #e9ecef;
+    border-radius: 0.5rem;
+    padding: 1.5rem;
+    height: 100%;
+    background: white;
+}
+
+.bank-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #f8f9fa;
+}
+
+.bank-logo {
+    width: 40px;
+    height: 40px;
+    margin-right: 1rem;
+    border-radius: 0.25rem;
+}
+
+.detail-item {
+    margin-bottom: 1rem;
+}
+
+.iban {
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    color: #0066cc;
+}
+
+.upload-area {
+    border: 2px dashed #e9ecef;
+    border-radius: 0.5rem;
+    padding: 2rem;
+    text-align: center;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.upload-area:hover {
+    border-color: #007bff;
+    background-color: #f8f9fa;
+}
+
+.upload-area.dragover {
+    border-color: #28a745;
+    background-color: #f8fff9;
+}
+
+.upload-area input[type="file"] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.upload-preview {
+    width: 100%;
+}
+
+.receipt-item {
+    transition: all 0.3s ease;
+}
+
+.receipt-item:hover {
+    background-color: #f8f9fa;
+}
+
+@media (max-width: 768px) {
+    .bank-card {
+        margin-bottom: 1rem;
+    }
+    
+    .upload-area {
+        padding: 1rem;
+        min-height: 150px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('paymentReceipt');
+    const uploadContent = uploadArea.querySelector('.upload-content');
+    const uploadPreview = uploadArea.querySelector('.upload-preview');
+    
+    // File input change
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            showFilePreview(this.files[0]);
+        }
+    });
+    
+    // Drag and drop
+    uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.classList.add('dragover');
+    });
+    
+    uploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+    });
+    
+    uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            showFilePreview(files[0]);
+        }
+    });
+    
+    // Click to select file
+    uploadArea.addEventListener('click', function() {
+        fileInput.click();
+    });
+    
+    // Form submission
+    document.getElementById('uploadForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const submitBtn = document.getElementById('submitBtn');
+        const originalText = submitBtn.innerHTML;
+        
+        // Validate form
+        if (!validateUploadForm()) {
+            return;
+        }
+        
+        // Show loading state
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Gönderiliyor...';
+        
+        // Submit form
+        setTimeout(() => {
+            this.submit();
+        }, 1000);
+    });
+});
+
+function showFilePreview(file) {
+    const uploadContent = document.querySelector('.upload-content');
+    const uploadPreview = document.querySelector('.upload-preview');
+    const fileName = uploadPreview.querySelector('.file-name');
+    const fileSize = uploadPreview.querySelector('.file-size');
+    
+    // Show file info
+    fileName.textContent = file.name;
+    fileSize.textContent = formatFileSize(file.size);
+    
+    // Hide upload content and show preview
+    uploadContent.style.display = 'none';
+    uploadPreview.style.display = 'block';
+}
+
+function removeFile() {
+    const fileInput = document.getElementById('paymentReceipt');
+    const uploadContent = document.querySelector('.upload-content');
+    const uploadPreview = document.querySelector('.upload-preview');
+    
+    // Clear file input
+    fileInput.value = '';
+    
+    // Show upload content and hide preview
+    uploadContent.style.display = 'block';
+    uploadPreview.style.display = 'none';
+}
+
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function validateUploadForm() {
+    const fileInput = document.getElementById('paymentReceipt');
+    const paymentDate = document.getElementById('paymentDate');
+    const paymentAmount = document.getElementById('paymentAmount');
+    const confirmPayment = document.getElementById('confirmPayment');
+    
+    if (!fileInput.files || fileInput.files.length === 0) {
+        showNotification('Lütfen dekont dosyası seçin', 'error');
+        return false;
+    }
+    
+    if (!paymentDate.value) {
+        showNotification('Lütfen ödeme tarihini girin', 'error');
+        return false;
+    }
+    
+    if (!paymentAmount.value || parseFloat(paymentAmount.value) <= 0) {
+        showNotification('Lütfen geçerli bir tutar girin', 'error');
+        return false;
+    }
+    
+    if (!confirmPayment.checked) {
+        showNotification('Lütfen onay kutusunu işaretleyin', 'error');
+        return false;
+    }
+    
+    // Check file size (5MB limit)
+    const file = fileInput.files[0];
+    if (file.size > 5 * 1024 * 1024) {
+        showNotification('Dosya boyutu 5MB\'dan büyük olamaz', 'error');
+        return false;
+    }
+    
+    // Check file type
+    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+    if (!allowedTypes.includes(file.type)) {
+        showNotification('Sadece JPG, PNG ve PDF dosyaları kabul edilir', 'error');
+        return false;
+    }
+    
+    return true;
+}
+
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(function() {
+        showNotification('IBAN kopyalandı!', 'success');
+    }).catch(function() {
+        showNotification('Kopyalama başarısız', 'error');
+    });
+}
+</script>
+{% endblock %}

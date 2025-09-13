@@ -1,0 +1,397 @@
+{% extends 'base.html' %}
+
+{% block title %}Ürünler - Şifalı Bitkiler{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <h1 class="h2 mb-3">
+                {% if current_category %}
+                    {{ current_category.name }} Ürünleri
+                {% elif current_tag %}
+                    #{{ current_tag.name }} Etiketli Ürünler
+                {% elif search_query %}
+                    "{{ search_query }}" Arama Sonuçları
+                {% else %}
+                    Tüm Ürünler
+                {% endif %}
+            </h1>
+            <p class="text-muted">
+                {% if products %}
+                    {{ paginator.count }} ürün bulundu
+                {% else %}
+                    Arama kriterlerinize uygun ürün bulunamadı
+                {% endif %}
+            </p>
+        </div>
+        <div class="col-lg-4 text-end">
+            <!-- View Toggle -->
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-secondary active" id="gridView">
+                    <i class="fas fa-th"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary" id="listView">
+                    <i class="fas fa-list"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Sidebar Filters -->
+        <div class="col-lg-3 mb-4">
+            <aside class="filters-sidebar">
+                <!-- Search -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-search me-2"></i>Ürün Ara
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <form method="get">
+                            <div class="input-group">
+                                <input type="text" name="q" class="form-control" 
+                                       placeholder="Ürün adı..." 
+                                       value="{{ request.GET.q }}">
+                                <button type="submit" class="btn btn-outline-primary">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Categories -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-folder me-2"></i>Kategoriler
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="category-list">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="category" 
+                                       value="" id="allCategories" 
+                                       {% if not current_category %}checked{% endif %}>
+                                <label class="form-check-label" for="allCategories">
+                                    Tüm Kategoriler
+                                </label>
+                            </div>
+                            {% for category in categories %}
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="category" 
+                                       value="{{ category.slug }}" id="cat{{ category.id }}"
+                                       {% if current_category.slug == category.slug %}checked{% endif %}>
+                                <label class="form-check-label" for="cat{{ category.id }}">
+                                    {{ category.name }}
+                                    <span class="badge bg-light text-dark ms-1">{{ category.product_count }}</span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Price Range -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-tag me-2"></i>Fiyat Aralığı
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="price-range">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="price_range" 
+                                       value="" id="allPrices"
+                                       {% if not request.GET.price_range %}checked{% endif %}>
+                                <label class="form-check-label" for="allPrices">
+                                    Tüm Fiyatlar
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="price_range" 
+                                       value="0-50" id="price1"
+                                       {% if request.GET.price_range == '0-50' %}checked{% endif %}>
+                                <label class="form-check-label" for="price1">
+                                    0₺ - 50₺
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="price_range" 
+                                       value="50-100" id="price2"
+                                       {% if request.GET.price_range == '50-100' %}checked{% endif %}>
+                                <label class="form-check-label" for="price2">
+                                    50₺ - 100₺
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="price_range" 
+                                       value="100-200" id="price3"
+                                       {% if request.GET.price_range == '100-200' %}checked{% endif %}>
+                                <label class="form-check-label" for="price3">
+                                    100₺ - 200₺
+                                </label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="radio" name="price_range" 
+                                       value="200+" id="price4"
+                                       {% if request.GET.price_range == '200+' %}checked{% endif %}>
+                                <label class="form-check-label" for="price4">
+                                    200₺+
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Tags -->
+                {% if popular_tags %}
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-hashtag me-2"></i>Etiketler
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        {% for tag in popular_tags %}
+                        <a href="?tag={{ tag.slug }}" 
+                           class="badge bg-light text-dark text-decoration-none me-2 mb-2
+                                  {% if current_tag.slug == tag.slug %}bg-primary text-white{% endif %}">
+                            #{{ tag.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+                <!-- Stock Status -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">
+                            <i class="fas fa-boxes me-2"></i>Stok Durumu
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" name="in_stock" 
+                                   value="1" id="inStock"
+                                   {% if request.GET.in_stock %}checked{% endif %}>
+                            <label class="form-check-label" for="inStock">
+                                Stokta Var
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+        
+        <!-- Products Area -->
+        <div class="col-lg-9">
+            <!-- Sort and Filter Bar -->
+            <div class="sort-filter-bar bg-light rounded p-3 mb-4">
+                <form method="get" class="row align-items-center" id="sortForm">
+                    {% for key, value in request.GET.items %}
+                        {% if key != 'sort' and key != 'page' %}
+                        <input type="hidden" name="{{ key }}" value="{{ value }}">
+                        {% endif %}
+                    {% endfor %}
+                    
+                    <div class="col-md-6">
+                        <label class="form-label small mb-1">Sıralama:</label>
+                        <select name="sort" class="form-select form-select-sm">
+                            <option value="">Varsayılan</option>
+                            <option value="name" {% if request.GET.sort == 'name' %}selected{% endif %}>
+                                İsme Göre (A-Z)
+                            </option>
+                            <option value="-name" {% if request.GET.sort == '-name' %}selected{% endif %}>
+                                İsme Göre (Z-A)
+                            </option>
+                            <option value="price" {% if request.GET.sort == 'price' %}selected{% endif %}>
+                                Fiyata Göre (Artan)
+                            </option>
+                            <option value="-price" {% if request.GET.sort == '-price' %}selected{% endif %}>
+                                Fiyata Göre (Azalan)
+                            </option>
+                            <option value="-created_at" {% if request.GET.sort == '-created_at' %}selected{% endif %}>
+                                En Yeniler
+                            </option>
+                            <option value="popularity" {% if request.GET.sort == 'popularity' %}selected{% endif %}>
+                                Popülerlik
+                            </option>
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-6 text-end">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
+                            <i class="fas fa-times me-1"></i>Filtreleri Temizle
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Products Grid/List -->
+            {% if products %}
+            <div class="products-container" id="productsContainer">
+                <div class="row" id="productsGrid">
+                    {% for product in products %}
+                    <div class="col-lg-4 col-md-6 mb-4 product-item">
+                        {% include 'catalog/includes/product_card.html' %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav aria-label="Ürünler pagination" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                    </li>
+                    {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            
+            {% else %}
+            <!-- No Products Found -->
+            <div class="no-products text-center py-5">
+                <i class="fas fa-search fa-4x text-muted mb-4"></i>
+                <h4 class="text-muted">Aradığınız kriterlere uygun ürün bulunamadı</h4>
+                <p class="text-muted mb-4">
+                    Farklı filtreler deneyebilir veya arama kriterlerinizi değiştirebilirsiniz.
+                </p>
+                <button class="btn btn-primary" onclick="clearFilters()">
+                    <i class="fas fa-times me-2"></i>Filtreleri Temizle
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-submit form on sort change
+document.querySelector('select[name="sort"]').addEventListener('change', function() {
+    document.getElementById('sortForm').submit();
+});
+
+// Auto-submit form on filter change
+document.querySelectorAll('input[name="category"], input[name="price_range"], input[name="in_stock"]').forEach(input => {
+    input.addEventListener('change', function() {
+        const form = document.createElement('form');
+        form.method = 'GET';
+        
+        // Add all current filters
+        const formData = new FormData();
+        const urlParams = new URLSearchParams(window.location.search);
+        
+        // Add selected category
+        const selectedCategory = document.querySelector('input[name="category"]:checked');
+        if (selectedCategory && selectedCategory.value) {
+            formData.append('category', selectedCategory.value);
+        }
+        
+        // Add selected price range
+        const selectedPrice = document.querySelector('input[name="price_range"]:checked');
+        if (selectedPrice && selectedPrice.value) {
+            formData.append('price_range', selectedPrice.value);
+        }
+        
+        // Add stock filter
+        const stockFilter = document.querySelector('input[name="in_stock"]:checked');
+        if (stockFilter) {
+            formData.append('in_stock', '1');
+        }
+        
+        // Add search query
+        if (urlParams.get('q')) {
+            formData.append('q', urlParams.get('q'));
+        }
+        
+        // Add tag
+        if (urlParams.get('tag')) {
+            formData.append('tag', urlParams.get('tag'));
+        }
+        
+        // Add sort
+        if (urlParams.get('sort')) {
+            formData.append('sort', urlParams.get('sort'));
+        }
+        
+        // Build query string
+        const params = new URLSearchParams();
+        for (let [key, value] of formData.entries()) {
+            params.append(key, value);
+        }
+        
+        // Redirect
+        window.location.href = '?' + params.toString();
+    });
+});
+
+// Clear all filters
+function clearFilters() {
+    window.location.href = window.location.pathname;
+}
+
+// View toggle functionality
+document.getElementById('gridView').addEventListener('click', function() {
+    document.getElementById('productsGrid').className = 'row';
+    document.querySelectorAll('.product-item').forEach(item => {
+        item.className = 'col-lg-4 col-md-6 mb-4 product-item';
+    });
+    this.classList.add('active');
+    document.getElementById('listView').classList.remove('active');
+});
+
+document.getElementById('listView').addEventListener('click', function() {
+    document.getElementById('productsGrid').className = 'row';
+    document.querySelectorAll('.product-item').forEach(item => {
+        item.className = 'col-12 mb-3 product-item';
+    });
+    this.classList.add('active');
+    document.getElementById('gridView').classList.remove('active');
+});
+</script>
+{% endblock %}

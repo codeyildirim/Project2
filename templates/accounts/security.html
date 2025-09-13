@@ -1,0 +1,340 @@
+{% extends 'base.html' %}
+
+{% block title %}Güvenlik Ayarları - Şifalı Bitkiler{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h3 class="mb-0">
+                        <i class="fas fa-shield-alt text-primary me-2"></i>Güvenlik Ayarları
+                    </h3>
+                </div>
+                <div class="card-body">
+                    
+                    <!-- Password Security -->
+                    <div class="security-section mb-4">
+                        <h5>Şifre Güvenliği</h5>
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <p class="text-muted mb-2">
+                                    Son şifre değişikliği: {{ user.password_changed_at|default:"Hiç değiştirilmemiş"|date:"d F Y" }}
+                                </p>
+                                <div class="password-strength">
+                                    <small class="text-muted">Şifre güvenlik seviyesi:</small>
+                                    <div class="progress mt-1" style="height: 6px;">
+                                        <div class="progress-bar bg-warning" style="width: 60%"></div>
+                                    </div>
+                                    <small class="text-warning">Orta Güvenlik</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <a href="{% url 'accounts:change_password' %}" class="btn btn-outline-primary">
+                                    <i class="fas fa-key me-1"></i>Şifre Değiştir
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Login History -->
+                    <div class="security-section mb-4">
+                        <h5>Giriş Geçmişi</h5>
+                        <p class="text-muted">Son giriş aktiviteleriniz</p>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Tarih</th>
+                                        <th>IP Adresi</th>
+                                        <th>Cihaz/Tarayıcı</th>
+                                        <th>Durum</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if login_history %}
+                                        {% for login in login_history %}
+                                        <tr>
+                                            <td>{{ login.timestamp|date:"d.m.Y H:i" }}</td>
+                                            <td>
+                                                <small class="text-muted">{{ login.ip_address }}</small>
+                                            </td>
+                                            <td>
+                                                <small>{{ login.user_agent|default:"Bilinmiyor" }}</small>
+                                            </td>
+                                            <td>
+                                                {% if login.success %}
+                                                    <span class="badge bg-success">Başarılı</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">Başarısız</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-3">
+                                                Giriş geçmişi bulunamadı
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Account Security -->
+                    <div class="security-section mb-4">
+                        <h5>Hesap Güvenliği</h5>
+                        
+                        <div class="security-item d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <strong>İki Faktörlü Doğrulama</strong>
+                                <br><small class="text-muted">Hesabınızı ekstra güvenlik katmanı ile koruyun</small>
+                            </div>
+                            <div>
+                                <span class="badge bg-danger">Pasif</span>
+                                <button class="btn btn-sm btn-outline-success ms-2" disabled>
+                                    Etkinleştir
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="security-item d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <strong>E-posta Bildirimleri</strong>
+                                <br><small class="text-muted">Şüpheli aktiviteler için uyarı al</small>
+                            </div>
+                            <div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="emailNotifications" checked>
+                                    <label class="form-check-label" for="emailNotifications">
+                                        Aktif
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="security-item d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <strong>Oturum Süresi</strong>
+                                <br><small class="text-muted">Otomatik çıkış süresi ayarlayın</small>
+                            </div>
+                            <div>
+                                <select class="form-select form-select-sm" style="width: 150px;">
+                                    <option value="30">30 dakika</option>
+                                    <option value="60" selected>1 saat</option>
+                                    <option value="180">3 saat</option>
+                                    <option value="360">6 saat</option>
+                                    <option value="720">12 saat</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Privacy Settings -->
+                    <div class="security-section mb-4">
+                        <h5>Gizlilik Ayarları</h5>
+                        
+                        <div class="security-item d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <strong>Profil Görünürlüğü</strong>
+                                <br><small class="text-muted">Diğer kullanıcılar profilinizi görebilsin mi?</small>
+                            </div>
+                            <div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="profileVisibility" checked>
+                                    <label class="form-check-label" for="profileVisibility">
+                                        Herkese Açık
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="security-item d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <strong>Sipariş Geçmişi</strong>
+                                <br><small class="text-muted">Sipariş geçmişiniz kimlerle paylaşılsın?</small>
+                            </div>
+                            <div>
+                                <select class="form-select form-select-sm" style="width: 180px;">
+                                    <option value="private" selected>Sadece Ben</option>
+                                    <option value="friends">Arkadaşlarım</option>
+                                    <option value="public">Herkese Açık</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="security-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>Pazarlama E-postaları</strong>
+                                <br><small class="text-muted">Kampanya ve özel teklifler hakkında bilgi al</small>
+                            </div>
+                            <div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" 
+                                           id="marketingEmails" checked>
+                                    <label class="form-check-label" for="marketingEmails">
+                                        Aktif
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Danger Zone -->
+                    <div class="security-section">
+                        <h5 class="text-danger">Tehlikeli Bölge</h5>
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Aşağıdaki işlemler geri alınamaz. Dikkatli olun.
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <strong>Tüm Oturumları Sonlandır</strong>
+                                <br><small class="text-muted">Diğer cihazlardaki tüm oturumları kapat</small>
+                            </div>
+                            <button class="btn btn-outline-warning" onclick="logoutAllSessions()">
+                                <i class="fas fa-sign-out-alt me-1"></i>Tümünü Sonlandır
+                            </button>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div>
+                                <strong>Hesabı Geçici Olarak Dondur</strong>
+                                <br><small class="text-muted">Hesabınızı geçici olarak devre dışı bırakın</small>
+                            </div>
+                            <button class="btn btn-outline-secondary" onclick="freezeAccount()">
+                                <i class="fas fa-pause me-1"></i>Hesabı Dondur
+                            </button>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>Hesabı Kalıcı Olarak Sil</strong>
+                                <br><small class="text-muted">Tüm verileriniz kalıcı olarak silinir</small>
+                            </div>
+                            <button class="btn btn-outline-danger" onclick="deleteAccount()">
+                                <i class="fas fa-trash me-1"></i>Hesabı Sil
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 text-center">
+                        <button type="submit" class="btn btn-success me-2">
+                            <i class="fas fa-save me-1"></i>Ayarları Kaydet
+                        </button>
+                        <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>Profil Sayfasına Dön
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Security Tips -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0">
+                        <i class="fas fa-lightbulb text-warning me-2"></i>Güvenlik İpuçları
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Güçlü şifre kullanın
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Şifrenizi düzenli olarak değiştirin
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Halka açık Wi-Fi'da dikkatli olun
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Şüpheli e-postaları açmayın
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Giriş geçmişinizi kontrol edin
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check text-success me-2"></i>
+                                    Cihazınızı başkalarıyla paylaşmayın
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function logoutAllSessions() {
+    if (confirm('Tüm cihazlardaki oturumları sonlandırmak istediğinizden emin misiniz?')) {
+        fetch('{% url "accounts:logout_all_sessions" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showNotification('Tüm oturumlar sonlandırıldı', 'success');
+            } else {
+                showNotification('Bir hata oluştu', 'error');
+            }
+        });
+    }
+}
+
+function freezeAccount() {
+    if (confirm('Hesabınızı geçici olarak dondurmak istediğinizden emin misiniz?')) {
+        showNotification('Bu özellik yakında aktif olacak', 'info');
+    }
+}
+
+function deleteAccount() {
+    const confirmation = prompt('Hesabınızı kalıcı olarak silmek için "SİL" yazın:');
+    if (confirmation === 'SİL') {
+        if (confirm('Bu işlem geri alınamaz. Emin misiniz?')) {
+            showNotification('Bu özellik yakında aktif olacak', 'info');
+        }
+    }
+}
+
+// Auto-save settings
+document.querySelectorAll('input[type="checkbox"], select').forEach(element => {
+    element.addEventListener('change', function() {
+        // Auto-save functionality would go here
+        console.log('Setting changed:', this.id, this.checked || this.value);
+    });
+});
+</script>
+{% endblock %}

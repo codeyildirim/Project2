@@ -1,0 +1,89 @@
+{% extends 'common/base.html' %}
+{% load static %}
+
+{% block title %}Erişim Engellendi{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center bg-gray-100">
+    <div class="max-w-md w-full bg-white rounded-lg shadow-lg p-8">
+        <div class="text-center">
+            <!-- Ban Icon -->
+            <div class="mx-auto h-24 w-24 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                <svg class="h-12 w-12 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                          d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636">
+                    </path>
+                </svg>
+            </div>
+            
+            <!-- Title -->
+            <h1 class="text-2xl font-bold text-gray-900 mb-2">
+                Hesabınız Askıya Alındı
+            </h1>
+            
+            <!-- Message -->
+            <p class="text-gray-600 mb-6">
+                {% if ban_reason %}
+                    {{ ban_reason }}
+                {% else %}
+                    Hesabınız site kurallarını ihlal ettiği için askıya alınmıştır.
+                {% endif %}
+            </p>
+            
+            <!-- Ban Details -->
+            {% if ban_details %}
+            <div class="bg-gray-50 rounded-lg p-4 mb-6 text-left">
+                <h3 class="font-semibold text-gray-700 mb-2">Detaylar:</h3>
+                <ul class="text-sm text-gray-600 space-y-1">
+                    {% if ban_details.banned_at %}
+                    <li><strong>Tarih:</strong> {{ ban_details.banned_at|date:"d M Y H:i" }}</li>
+                    {% endif %}
+                    {% if ban_details.expires_at %}
+                    <li><strong>Bitiş:</strong> {{ ban_details.expires_at|date:"d M Y H:i" }}</li>
+                    {% endif %}
+                    {% if ban_details.reason %}
+                    <li><strong>Sebep:</strong> {{ ban_details.reason }}</li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            <!-- Actions -->
+            <div class="space-y-3">
+                <a href="{% url 'support:contact' %}" 
+                   class="w-full inline-flex justify-center items-center px-4 py-2 border border-transparent 
+                          rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 
+                          focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    Destek ile İletişime Geç
+                </a>
+                
+                <a href="{% url 'accounts:logout' %}" 
+                   class="w-full inline-flex justify-center items-center px-4 py-2 border border-gray-300 
+                          rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 
+                          focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                    Çıkış Yap
+                </a>
+            </div>
+            
+            <!-- Terms Link -->
+            <div class="mt-6 pt-6 border-t border-gray-200">
+                <p class="text-xs text-gray-500">
+                    Daha fazla bilgi için 
+                    <a href="{% url 'pages:terms' %}" class="text-blue-600 hover:underline">
+                        Kullanım Koşulları
+                    </a>'nı inceleyebilirsiniz.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto logout after 30 seconds
+setTimeout(function() {
+    window.location.href = "{% url 'accounts:logout' %}";
+}, 30000);
+</script>
+{% endblock %}

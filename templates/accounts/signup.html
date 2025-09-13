@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}Kayıt Ol - Şifalı Bitkiler{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow">
+                <div class="card-body p-4">
+                    <h2 class="card-title text-center mb-4">
+                        <i class="fas fa-user-plus me-2 text-success"></i>Kayıt Ol
+                    </h2>
+                    
+                    <form method="post" novalidate>
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.nickname.id_for_label }}" class="form-label">
+                                {{ form.nickname.label }}
+                            </label>
+                            {{ form.nickname }}
+                            <div class="form-text">{{ form.nickname.help_text }}</div>
+                            <div id="nickname-feedback" class="mt-1"></div>
+                            {% if form.nickname.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.nickname.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.city.id_for_label }}" class="form-label">
+                                {{ form.city.label }}
+                            </label>
+                            {{ form.city }}
+                            {% if form.city.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.city.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.password1.id_for_label }}" class="form-label">
+                                {{ form.password1.label }}
+                            </label>
+                            {{ form.password1 }}
+                            {% if form.password1.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.password1.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.password2.id_for_label }}" class="form-label">
+                                {{ form.password2.label }}
+                            </label>
+                            {{ form.password2 }}
+                            {% if form.password2.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.password2.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- hCaptcha -->
+                        {% if HCAPTCHA_SITEKEY %}
+                        <div class="mb-3">
+                            <div class="h-captcha" data-sitekey="{{ HCAPTCHA_SITEKEY }}"></div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {{ form.non_field_errors.0 }}
+                            </div>
+                        {% endif %}
+                        
+                        <div class="d-grid mb-3">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-user-plus me-2"></i>Kayıt Ol
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="card-footer text-center bg-light">
+                    <p class="mb-0">
+                        Zaten hesabınız var mı? 
+                        <a href="{% url 'accounts:login' %}" class="text-success text-decoration-none">
+                            Giriş yapın
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const nicknameInput = document.getElementById('{{ form.nickname.id_for_label }}');
+    const feedbackDiv = document.getElementById('nickname-feedback');
+    let timeout;
+    
+    nicknameInput.addEventListener('input', function() {
+        clearTimeout(timeout);
+        const nickname = this.value.trim();
+        
+        if (nickname.length >= 3) {
+            timeout = setTimeout(() => {
+                checkNicknameAvailability(nickname);
+            }, 500);
+        } else {
+            feedbackDiv.innerHTML = '';
+        }
+    });
+    
+    function checkNicknameAvailability(nickname) {
+        fetch('{% url "accounts:check_nickname" %}?' + new URLSearchParams({
+            nickname: nickname
+        }))
+        .then(response => response.json())
+        .then(data => {
+            if (data.available) {
+                feedbackDiv.innerHTML = '<small class="text-success"><i class="fas fa-check me-1"></i>' + data.message + '</small>';
+            } else {
+                feedbackDiv.innerHTML = '<small class="text-danger"><i class="fas fa-times me-1"></i>' + data.message + '</small>';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,279 @@
+{% extends 'base.html' %}
+
+{% block title %}Arama Sonuçları - Şifalı Bitkiler{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Search Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h2 mb-3">
+                {% if query %}
+                    "{{ query }}" için Arama Sonuçları
+                {% else %}
+                    Ürün Arama
+                {% endif %}
+            </h1>
+            
+            <!-- Search Form -->
+            <div class="search-form-container bg-light rounded p-4 mb-4">
+                <form method="get" class="row g-3">
+                    <div class="col-md-8">
+                        <label for="searchQuery" class="form-label">Ürün Ara</label>
+                        <input type="text" class="form-control" id="searchQuery" 
+                               name="q" value="{{ query }}" 
+                               placeholder="Ürün adı, kategori veya etiket...">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">&nbsp;</label>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search me-2"></i>Ara
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            {% if query %}
+            <p class="text-muted">
+                {% if products %}
+                    {{ paginator.count }} ürün bulundu
+                {% else %}
+                    Hiç ürün bulunamadı
+                {% endif %}
+            </p>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% if query %}
+    <!-- Search Results -->
+    {% if products %}
+    <div class="row">
+        {% for product in products %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            {% include 'catalog/includes/product_card.html' %}
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if is_paginated %}
+    <nav aria-label="Arama sonuçları pagination" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&page=1">
+                    <i class="fas fa-angle-double-left"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&page={{ page_obj.previous_page_number }}">
+                    <i class="fas fa-angle-left"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+            <li class="page-item active">
+                <span class="page-link">{{ num }}</span>
+            </li>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&page={{ num }}">{{ num }}</a>
+            </li>
+            {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&page={{ page_obj.next_page_number }}">
+                    <i class="fas fa-angle-right"></i>
+                </a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?q={{ query }}&page={{ page_obj.paginator.num_pages }}">
+                    <i class="fas fa-angle-double-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <!-- No Results -->
+    <div class="no-results text-center py-5">
+        <i class="fas fa-search fa-4x text-muted mb-4"></i>
+        <h4 class="text-muted">Aradığınız kriterlere uygun ürün bulunamadı</h4>
+        <p class="text-muted mb-4">
+            "<strong>{{ query }}</strong>" aramanız için sonuç bulunamadı.
+            <br>Farklı anahtar kelimeler deneyebilirsiniz.
+        </p>
+        
+        <!-- Search Suggestions -->
+        <div class="search-suggestions">
+            <h6>Arama önerileri:</h6>
+            <ul class="list-unstyled">
+                <li>• Daha genel terimler kullanın</li>
+                <li>• Yazım hatalarını kontrol edin</li>
+                <li>• Farklı anahtar kelimeler deneyin</li>
+                <li>• Kategorilerden gezinerek ürünleri bulabilirsiniz</li>
+            </ul>
+        </div>
+        
+        <div class="mt-4">
+            <a href="{% url 'catalog:category_list' %}" class="btn btn-primary me-2">
+                <i class="fas fa-folder me-2"></i>Kategorilere Göz At
+            </a>
+            <a href="{% url 'catalog:product_list' %}" class="btn btn-outline-primary">
+                <i class="fas fa-eye me-2"></i>Tüm Ürünler
+            </a>
+        </div>
+    </div>
+    {% endif %}
+    
+    {% else %}
+    <!-- Search Tips -->
+    <div class="search-tips">
+        <div class="row">
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-lightbulb text-warning me-2"></i>Arama İpuçları
+                        </h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                Ürün adını direkt yazabilirsiniz
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                Kategori adlarını arayabilirsiniz
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                Etiket isimlerini kullanabilirsiniz
+                            </li>
+                            <li class="mb-2">
+                                <i class="fas fa-check text-success me-2"></i>
+                                Birden fazla kelime kullanabilirsiniz
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-star text-warning me-2"></i>Popüler Aramalar
+                        </h5>
+                        <div class="popular-searches">
+                            {% if popular_searches %}
+                                {% for search in popular_searches %}
+                                <a href="?q={{ search }}" class="badge bg-light text-dark text-decoration-none me-2 mb-2">
+                                    {{ search }}
+                                </a>
+                                {% endfor %}
+                            {% else %}
+                                <a href="?q=papatya" class="badge bg-light text-dark text-decoration-none me-2 mb-2">papatya</a>
+                                <a href="?q=adaçayı" class="badge bg-light text-dark text-decoration-none me-2 mb-2">adaçayı</a>
+                                <a href="?q=yeşil çay" class="badge bg-light text-dark text-decoration-none me-2 mb-2">yeşil çay</a>
+                                <a href="?q=organik" class="badge bg-light text-dark text-decoration-none me-2 mb-2">organik</a>
+                                <a href="?q=doğal" class="badge bg-light text-dark text-decoration-none me-2 mb-2">doğal</a>
+                                <a href="?q=baharat" class="badge bg-light text-dark text-decoration-none me-2 mb-2">baharat</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Featured Categories (shown when no search) -->
+    {% if not query and categories %}
+    <div class="featured-categories mt-5">
+        <h3 class="mb-4">Popüler Kategoriler</h3>
+        <div class="row">
+            {% for category in categories|slice:":6" %}
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card category-card h-100">
+                    {% if category.image %}
+                    <img src="{{ category.image.url }}" 
+                         class="card-img-top" 
+                         alt="{{ category.name }}"
+                         style="height: 150px; object-fit: cover;">
+                    {% else %}
+                    <div class="card-img-top bg-success d-flex align-items-center justify-content-center" 
+                         style="height: 150px;">
+                        <i class="fas fa-leaf fa-3x text-white"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="card-body">
+                        <h6 class="card-title">{{ category.name }}</h6>
+                        <p class="card-text small text-muted">
+                            {{ category.description|truncatechars:60 }}
+                        </p>
+                        <a href="{% url 'catalog:category_detail' slug=category.slug %}" 
+                           class="btn btn-outline-success btn-sm">
+                            {{ category.product_count }} Ürün Görüntüle
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Focus on search input when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('searchQuery').focus();
+});
+
+// Submit form on Enter key
+document.getElementById('searchQuery').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        this.form.submit();
+    }
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.category-card {
+    transition: transform 0.3s ease;
+}
+
+.category-card:hover {
+    transform: translateY(-5px);
+}
+
+.search-suggestions ul li {
+    text-align: left;
+    margin-bottom: 0.5rem;
+}
+
+.popular-searches .badge {
+    transition: all 0.3s ease;
+}
+
+.popular-searches .badge:hover {
+    transform: scale(1.05);
+    background-color: #28a745 !important;
+    color: white !important;
+}
+</style>
+{% endblock %}

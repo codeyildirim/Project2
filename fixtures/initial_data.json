@@ -1,0 +1,288 @@
+[
+    {
+      "model": "common.city",
+      "pk": 1,
+      "fields": {
+        "name": "İstanbul",
+        "plate_code": 34,
+        "is_active": true
+      }
+    },
+    {
+      "model": "common.city",
+      "pk": 2,
+      "fields": {
+        "name": "Ankara",
+        "plate_code": 6,
+        "is_active": true
+      }
+    },
+    {
+      "model": "common.city",
+      "pk": 3,
+      "fields": {
+        "name": "İzmir",
+        "plate_code": 35,
+        "is_active": true
+      }
+    },
+    {
+      "model": "common.city",
+      "pk": 4,
+      "fields": {
+        "name": "Bursa",
+        "plate_code": 16,
+        "is_active": true
+      }
+    },
+    {
+        "model": "common.city",
+        "pk": 5,
+        "fields": {
+          "name": "Antalya",
+          "plate_code": 7,
+          "is_active": true
+        }
+      },
+      {
+        "model": "common.city",
+        "pk": 6,
+        "fields": {
+          "name": "Adana",
+          "plate_code": 1,
+          "is_active": true
+        }
+      },
+      {
+        "model": "common.city",
+        "pk": 7,
+        "fields": {
+          "name": "Konya",
+          "plate_code": 42,
+          "is_active": true
+        }
+      },
+      {
+        "model": "common.city",
+        "pk": 8,
+        "fields": {
+          "name": "Gaziantep",
+          "plate_code": 27,
+          "is_active": true
+        }
+      },
+      {
+        "model": "catalog.category",
+        "pk": 1,
+        "fields": {
+          "name": "Şifalı Bitkiler",
+          "slug": "sifali-bitkiler",
+          "description": "Doğal şifalı bitkiler ve bitki çayları",
+          "is_active": true,
+          "sort_order": 1
+        }
+      },
+      {
+        "model": "catalog.category",
+        "pk": 2,
+        "fields": {
+          "name": "Bitkisel Çaylar",
+          "slug": "bitkisel-caylar",
+          "description": "Çeşitli bitki çayları ve karışımları",
+          "is_active": true,
+          "sort_order": 2
+        }
+      },
+      {
+        "model": "catalog.category",
+        "pk": 3,
+        "fields": {
+          "name": "Baharat",
+          "slug": "baharat",
+          "description": "Doğal baharatlar ve karışımları",
+          "is_active": true,
+          "sort_order": 3
+        }
+      },
+      {
+        "model": "catalog.category",
+        "pk": 4,
+        "fields": {
+          "name": "Yağlar",
+          "slug": "yaglar",
+          "description": "Soğuk sıkım ve doğal yağlar",
+          "is_active": true,
+          "sort_order": 4
+        }
+      },
+      {
+        "model": "catalog.category",
+        "pk": 5,
+        "fields": {
+          "name": "Ballar",
+          "slug": "ballar",
+          "description": "Doğal ballar ve bal ürünleri",
+          "is_active": true,
+          "sort_order": 5
+        }
+      },
+      {
+        "model": "catalog.category",
+        "pk": 6,
+        "fields": {
+          "name": "Kuruyemiş",
+          "slug": "kuruyemis",
+          "description": "Doğal kuruyemişler ve kuru meyveler",
+          "is_active": true,
+          "sort_order": 6
+        }
+      },
+      {
+        "model": "catalog.producttag",
+        "pk": 1,
+        "fields": {
+          "name": "Organik",
+          "slug": "organik",
+          "is_active": true
+        }
+      },
+      {
+        "model": "catalog.producttag",
+        "pk": 2,
+        "fields": {
+          "name": "Doğal",
+          "slug": "dogal",
+          "is_active": true
+        }
+      },
+      {
+        "model": "catalog.producttag",
+        "pk": 3,
+        "fields": {
+          "name": "Glutensiz",
+          "slug": "glutensiz",
+          "is_active": true
+        }
+      },
+      {
+        "model": "catalog.producttag",
+        "pk": 4,
+        "fields": {
+          "name": "Vegan",
+          "slug": "vegan",
+          "is_active": true
+        }
+      },
+      {
+        "model": "catalog.producttag",
+        "pk": 5,
+        "fields": {
+          "name": "Premium",
+          "slug": "premium",
+          "is_active": true
+        }
+      },
+      {
+        "model": "catalog.coupon",
+        "pk": 1,
+        "fields": {
+          "code": "HOSGELDIN",
+          "name": "Hoş Geldin İndirimi",
+          "description": "Yeni üyeler için %10 indirim",
+          "discount_type": "percentage",
+          "discount_value": "10.00",
+          "minimum_amount": "50.00",
+          "usage_limit": 100,
+          "usage_count": 0,
+          "is_active": true,
+          "valid_from": "2024-01-01T00:00:00Z",
+          "valid_until": "2024-12-31T23:59:59Z"
+        }
+      },
+      {
+        "model": "catalog.coupon",
+        "pk": 2,
+        "fields": {
+          "code": "YAZINDIRIMI",
+          "name": "Yaz İndirimi",
+          "description": "Yaz ayları için özel indirim",
+          "discount_type": "percentage",
+          "discount_value": "15.00",
+          "minimum_amount": "100.00",
+          "usage_limit": 50,
+          "usage_count": 0,
+          "is_active": true,
+          "valid_from": "2024-06-01T00:00:00Z",
+          "valid_until": "2024-08-31T23:59:59Z"
+        }
+      },
+      {
+        "model": "blog.blogcategory",
+        "pk": 1,
+        "fields": {
+          "name": "Sağlık",
+          "slug": "saglik",
+          "description": "Sağlık ile ilgili yazılar",
+          "is_active": true,
+          "sort_order": 1
+        }
+      },
+      {
+        "model": "blog.blogcategory",
+        "pk": 2,
+        "fields": {
+          "name": "Doğal Yaşam",
+          "slug": "dogal-yasam",
+          "description": "Doğal yaşam tarzı hakkında yazılar",
+          "is_active": true,
+          "sort_order": 2
+        }
+      },
+      {
+        "model": "blog.blogcategory",
+        "pk": 3,
+        "fields": {
+          "name": "Tarifler",
+          "slug": "tarifler",
+          "description": "Şifalı bitki tarifleri",
+          "is_active": true,
+          "sort_order": 3
+        }
+      },
+      {
+        "model": "blog.blogtag",
+        "pk": 1,
+        "fields": {
+          "name": "Şifalı Bitkiler",
+          "slug": "sifali-bitkiler",
+          "is_active": true
+        }
+      },
+      {
+        "model": "blog.blogtag",
+        "pk": 2,
+        "fields": {
+          "name": "Doğal Tedavi",
+          "slug": "dogal-tedavi",
+          "is_active": true
+        }
+      },
+      {
+        "model": "blog.blogtag",
+        "pk": 3,
+        "fields": {
+          "name": "Bitki Çayı",
+          "slug": "bitki-cayi",
+          "is_active": true
+        }
+      },
+      {
+        "model": "blog.blogtag",
+        "pk": 4,
+        "fields": {
+          "name": "Sağlıklı Yaşam",
+          "slug": "saglikli-yasam",
+          "is_active": true
+        }
+      }
+    ]

@@ -1,0 +1,458 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} - Şifalı Bitkiler{% endblock %}
+
+{% block meta_description %}{{ product.short_description }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}">Ana Sayfa</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'catalog:category_detail' slug=product.category.slug %}">{{ product.category.name }}</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-lg-6 mb-4">
+            <div class="product-images">
+                {% if product.all_images %}
+                    <div class="main-image mb-3">
+                        <img src="{{ product.main_image.image.url }}" 
+                             alt="{{ product.main_image.alt_text|default:product.name }}"
+                             class="img-fluid rounded shadow"
+                             id="mainProductImage"
+                             style="width: 100%; height: 400px; object-fit: cover;">
+                    </div>
+                    
+                    {% if product.all_images.count > 1 %}
+                    <div class="image-thumbnails">
+                        <div class="row g-2">
+                            {% for image in product.all_images %}
+                            <div class="col-3">
+                                <img src="{{ image.image.url }}" 
+                                     alt="{{ image.alt_text|default:product.name }}"
+                                     class="img-fluid rounded thumbnail-image {% if image.is_main %}active{% endif %}"
+                                     style="height: 80px; object-fit: cover; cursor: pointer;"
+                                     onclick="changeMainImage('{{ image.image.url }}')">
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 400px;">
+                        <i class="fas fa-image fa-4x text-muted"></i>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Product Info -->
+        <div class="col-lg-6">
+            <div class="product-info">
+                <h1 class="h2 mb-3">{{ product.name }}</h1>
+                
+                <!-- Price -->
+                <div class="price mb-3">
+                    <span class="h3 text-success">{{ product.get_price_display }}</span>
+                    <small class="text-muted">/ {{ product.unit }}</small>
+                </div>
+                
+                <!-- Stock Status -->
+                <div class="stock-status mb-3">
+                    <span class="badge bg-{{ product.get_stock_status|yesno:'success,warning,danger' }}">
+                        {{ product.get_stock_status }}
+                    </span>
+                    {% if product.stock_quantity > 0 and product.stock_quantity <= 5 %}
+                        <small class="text-warning">⚠️ Sadece {{ product.stock_quantity }} adet kaldı!</small>
+                    {% endif %}
+                </div>
+                
+                <!-- Short Description -->
+                <div class="short-description mb-4">
+                    <p class="lead">{{ product.short_description }}</p>
+                </div>
+                
+                <!-- Tags -->
+                {% if product.tags.all %}
+                <div class="tags mb-4">
+                    {% for tag in product.tags.all %}
+                        <a href="{% url 'catalog:product_list' %}?tag={{ tag.slug }}" 
+                           class="badge bg-light text-dark text-decoration-none me-2">
+                            {{ tag.name }}
+                        </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <!-- Add to Cart Form -->
+                {% if product.is_in_stock %}
+                <form class="add-to-cart-form mb-4" id="addToCartForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="product_id" value="{{ product.id }}">
+                    
+                    <div class="quantity-selector mb-3">
+                        <label for="quantity" class="form-label">Miktar:</label>
+                        <div class="input-group" style="max-width: 150px;">
+                            <button class="btn btn-outline-secondary" type="button" onclick="changeQuantity(-1)">-</button>
+                            <input type="number" class="form-control text-center" 
+                                   id="quantity" name="quantity" value="1" 
+                                   min="1" max="{{ product.stock_quantity }}">
+                            <button class="btn btn-outline-secondary" type="button" onclick="changeQuantity(1)">+</button>
+                        </div>
+                    </div>
+                    
+                    <div class="cart-actions">
+                        <button type="submit" class="btn btn-success btn-lg me-3">
+                            <i class="fas fa-shopping-cart me-2"></i>Sepete Ekle
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" onclick="toggleWishlist('{{ product.id }}')">
+                            <i class="far fa-heart"></i>
+                        </button>
+                    </div>
+                </form>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Bu ürün şu anda stokta bulunmamaktadır.
+                </div>
+                {% endif %}
+                
+                <!-- Product Features -->
+                {% if product.features %}
+                <div class="product-features">
+                    <h5>Ürün Özellikleri</h5>
+                    <ul class="list-unstyled">
+                        {% for feature in product.get_features_list %}
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>{{ feature }}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Product Details Tabs -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" data-bs-toggle="tab" href="#description">Açıklama</a>
+                </li>
+                {% if product.usage_instructions %}
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="tab" href="#usage">Kullanım</a>
+                </li>
+                {% endif %}
+                {% if product.ingredients %}
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="tab" href="#ingredients">İçindekiler</a>
+                </li>
+                {% endif %}
+                {% if product.benefits %}
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="tab" href="#benefits">Faydaları</a>
+                </li>
+                {% endif %}
+                {% if product.admin_review %}
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="tab" href="#review">İnceleme</a>
+                </li>
+                {% endif %}
+            </ul>
+            
+            <div class="tab-content mt-4">
+                <div class="tab-pane fade show active" id="description">
+                    <div class="content-box">
+                        {{ product.long_description|linebreaks }}
+                    </div>
+                </div>
+                
+                {% if product.usage_instructions %}
+                <div class="tab-pane fade" id="usage">
+                    <div class="content-box">
+                        <h5>Kullanım Talimatları</h5>
+                        {{ product.usage_instructions|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if product.ingredients %}
+                <div class="tab-pane fade" id="ingredients">
+                    <div class="content-box">
+                        <h5>İçindekiler</h5>
+                        {{ product.ingredients|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if product.benefits %}
+                <div class="tab-pane fade" id="benefits">
+                    <div class="content-box">
+                        <h5>Faydaları</h5>
+                        {{ product.benefits|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if product.admin_review %}
+                <div class="tab-pane fade" id="review">
+                    <div class="content-box">
+                        <div class="admin-review">
+                            <h5>{{ product.admin_review.title }}</h5>
+                            
+                            <!-- Rating -->
+                            <div class="rating mb-3">
+                                {% for star in product.admin_review.get_filled_stars %}
+                                    <i class="fas fa-star text-warning"></i>
+                                {% endfor %}
+                                {% for star in product.admin_review.get_empty_stars %}
+                                    <i class="far fa-star text-warning"></i>
+                                {% endfor %}
+                                <span class="ms-2">({{ product.admin_review.rating }}/5)</span>
+                            </div>
+                            
+                            <!-- Review Content -->
+                            <div class="review-content mb-4">
+                                {{ product.admin_review.content|linebreaks }}
+                            </div>
+                            
+                            <!-- Pros and Cons -->
+                            <div class="row">
+                                {% if product.admin_review.get_pros_list %}
+                                <div class="col-md-6 mb-3">
+                                    <h6 class="text-success">
+                                        <i class="fas fa-plus-circle me-2"></i>Artılar
+                                    </h6>
+                                    <ul class="list-unstyled">
+                                        {% for pro in product.admin_review.get_pros_list %}
+                                        <li class="mb-2">
+                                            <i class="fas fa-check text-success me-2"></i>{{ pro }}
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                                {% endif %}
+                                
+                                {% if product.admin_review.get_cons_list %}
+                                <div class="col-md-6 mb-3">
+                                    <h6 class="text-danger">
+                                        <i class="fas fa-minus-circle me-2"></i>Eksiler
+                                    </h6>
+                                    <ul class="list-unstyled">
+                                        {% for con in product.admin_review.get_cons_list %}
+                                        <li class="mb-2">
+                                            <i class="fas fa-times text-danger me-2"></i>{{ con }}
+                                        </li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Usage Tips -->
+                            {% if product.admin_review.get_usage_tips_list %}
+                            <div class="usage-tips">
+                                <h6 class="text-info">
+                                    <i class="fas fa-lightbulb me-2"></i>Kullanım Önerileri
+                                </h6>
+                                <ul class="list-unstyled">
+                                    {% for tip in product.admin_review.get_usage_tips_list %}
+                                    <li class="mb-2">
+                                        <i class="fas fa-arrow-right text-info me-2"></i>{{ tip }}
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Related Products -->
+    {% if related_products %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="mb-4">Benzer Ürünler</h3>
+            <div class="row">
+                {% for related_product in related_products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    {% include 'catalog/includes/product_card.html' with product=related_product %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Change main product image
+function changeMainImage(imageSrc) {
+    document.getElementById('mainProductImage').src = imageSrc;
+    
+    // Update active thumbnail
+    document.querySelectorAll('.thumbnail-image').forEach(img => {
+        img.classList.remove('active');
+    });
+    event.target.classList.add('active');
+}
+
+// Quantity controls
+function changeQuantity(delta) {
+    const quantityInput = document.getElementById('quantity');
+    const currentValue = parseInt(quantityInput.value);
+    const newValue = currentValue + delta;
+    const maxValue = parseInt(quantityInput.max);
+    const minValue = parseInt(quantityInput.min);
+    
+    if (newValue >= minValue && newValue <= maxValue) {
+        quantityInput.value = newValue;
+    }
+}
+
+// Add to cart
+document.getElementById('addToCartForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const submitButton = this.querySelector('button[type="submit"]');
+    const originalText = submitButton.innerHTML;
+    
+    // Show loading state
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Ekleniyor...';
+    
+    fetch('{% url "cart:add_to_cart" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showNotification('Ürün sepete eklendi!', 'success');
+            updateCartCount(data.cart_count);
+        } else {
+            showNotification(data.message || 'Bir hata oluştu', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Bir hata oluştu', 'error');
+    })
+    .finally(() => {
+        // Reset button
+        submitButton.disabled = false;
+        submitButton.innerHTML = originalText;
+    });
+});
+
+// Toggle wishlist
+function toggleWishlist(productId) {
+    fetch('{% url "accounts:toggle_wishlist" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({
+            product_id: productId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const heartIcon = event.target.querySelector('i') || event.target;
+            if (data.added) {
+                heartIcon.className = 'fas fa-heart';
+                showNotification('Favorilere eklendi!', 'success');
+            } else {
+                heartIcon.className = 'far fa-heart';
+                showNotification('Favorilerden çıkarıldı!', 'info');
+            }
+        } else {
+            showNotification(data.message || 'Bir hata oluştu', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showNotification('Bir hata oluştu', 'error');
+    });
+}
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.content-box {
+    padding: 1.5rem;
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+}
+
+.thumbnail-image {
+    border: 2px solid transparent;
+    transition: all 0.3s ease;
+}
+
+.thumbnail-image:hover,
+.thumbnail-image.active {
+    border-color: #28a745;
+    transform: scale(1.05);
+}
+
+.admin-review {
+    background: white;
+    padding: 1.5rem;
+    border-radius: 0.5rem;
+    border-left: 4px solid #28a745;
+}
+
+.rating i {
+    font-size: 1.2rem;
+}
+
+.product-images .main-image {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.5rem;
+}
+
+.quantity-selector .input-group {
+    border-radius: 0.375rem;
+    overflow: hidden;
+}
+
+.cart-actions .btn {
+    min-width: 200px;
+}
+
+@media (max-width: 768px) {
+    .cart-actions .btn {
+        min-width: auto;
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+    
+    .cart-actions .btn:last-child {
+        margin-bottom: 0;
+    }
+}
+</style>
+{% endblock %}
